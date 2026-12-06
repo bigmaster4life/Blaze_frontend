@@ -1,32 +1,9 @@
 "use client";
-import Image from "next/image";
 import styles from "./restaurants.module.css";
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import api, { apiErrorMessage } from "@/utils/api";
 import { useAuth } from "@/contexts/AuthContext";
-type Restaurant = {
-  id: number;
-  name: string;
-  city: string;
-  address: string;
-  latitude: number;
-  longitude: number;
-  phone: string;
-  photo: string;
-  is_active: boolean;
-  is_open: boolean;
-  periodic_payment: boolean;
-  settlement_terms: string;
-};
-type Dish = {
-  id: number;
-  name: string;
-  description: string;
-  category: string;
-  price: number;
-  photo: string;
-  is_available: boolean;
-};
+type Restaurant = { id: number; name: string };
 type Order = {
   id: number;
   restaurant: number;
@@ -58,15 +35,6 @@ type Order = {
     details: Record<string, unknown>;
   }[];
 };
-const cities = [
-  ["port_gentil", "Port-Gentil"],
-  ["libreville", "Libreville"],
-  ["owendo", "Owendo"],
-  ["angondje", "Angondjé"],
-  ["ntoum", "Ntoum"],
-  ["kango", "Kango"],
-  ["franceville", "Franceville"],
-];
 const money = (amount: number | string) =>
   `${Number(amount).toLocaleString("fr-FR")} FCFA`;
 export default function RestaurantsPage() {
@@ -76,10 +44,8 @@ export default function RestaurantsPage() {
     (user.is_superuser ||
       (user.is_staff && user.user_type === "manager_staff"));
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
-  const [menu, setMenu] = useState<Dish[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [next, setNext] = useState<string | null>(null);
-  const [selected, setSelected] = useState<number | null>(null);
   const [tab, setTab] = useState("orders");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -90,11 +56,11 @@ export default function RestaurantsPage() {
     setLoading(true);
     setError("");
     try {
-      const [catalog, queue] = await Promise.all([
-        api.get("/delivery/admin/restaurants/"),
+      const [historyRestaurants, queue] = await Promise.all([
+        api.get("/delivery/operator/restaurant-orders/restaurants/"),
         api.get("/delivery/operator/restaurant-orders/"),
       ]);
-      setRestaurants(catalog.data);
+      setRestaurants(historyRestaurants.data);
       setOrders(Array.isArray(queue.data) ? queue.data : queue.data.results);
       setNext(queue.data.next ?? null);
     } catch (e) {
@@ -107,21 +73,6 @@ export default function RestaurantsPage() {
     if (allowed) void load();
     else setLoading(false);
   }, [allowed, load]);
-  const loadMenu = useCallback(async () => {
-    if (!selected) return;
-    try {
-      const { data } = await api.get("/delivery/admin/menu/", {
-        params: { restaurant: selected },
-      });
-      setMenu(data);
-    } catch (e) {
-      setError(apiErrorMessage(e, "Menu indisponible."));
-    }
-  }, [selected]);
-  useEffect(() => {
-    setMenu([]);
-    if (allowed) void loadMenu();
-  }, [allowed, loadMenu]);
   const mutate = async (action: () => Promise<unknown>) => {
     if (busy) return;
     setBusy(true);
@@ -130,7 +81,6 @@ export default function RestaurantsPage() {
     try {
       await action();
       await load();
-      await loadMenu();
       setSuccess("Modification enregistrée.");
       setRevision((value) => value + 1);
     } catch (e) {
@@ -140,33 +90,6 @@ export default function RestaurantsPage() {
     } finally {
       setBusy(false);
     }
-  };
-  const createRestaurant = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const body = new FormData(form);
-    const photo = body.get("photo");
-    if (photo instanceof File && !photo.size) body.delete("photo");
-    for (const key of ["is_active", "is_open", "periodic_payment"])
-      body.set(key, String(body.get(key) === "on"));
-    void mutate(async () => {
-      await api.post("/delivery/admin/restaurants/", body);
-      form.reset();
-    });
-  };
-  const createDish = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!selected) return;
-    const form = event.currentTarget;
-    const body = new FormData(form);
-    const photo = body.get("photo");
-    if (photo instanceof File && !photo.size) body.delete("photo");
-    body.set("restaurant", String(selected));
-    body.set("is_available", "true");
-    void mutate(async () => {
-      await api.post("/delivery/admin/menu/", body);
-      form.reset();
-    });
   };
   useEffect(() => {
     if (!allowed || busy || tab !== "orders") return;
@@ -199,7 +122,7 @@ export default function RestaurantsPage() {
   if (!allowed)
     return (
       <div className="page-wrap">
-        <h1>Restaurants & repas</h1>
+        <h1>Historique des commandes de repas</h1>
         <p>Accès réservé aux gestionnaires habilités.</p>
       </div>
     );
@@ -208,10 +131,9 @@ export default function RestaurantsPage() {
       className={`page-wrap ${styles.workspace}`}
       style={{ maxWidth: 1200, margin: "auto", padding: 28 }}
     >
-      <h1>Restaurants & repas</h1>
+      <h1>Historique des commandes de repas</h1>
       <p>
-        Catalogue, préparation par Be et suivi des règlements. Les paiements
-        électroniques clients restent désactivés.
+        Consultez les commandes passées via Be et traitez les livraisons et règlements encore en cours.
       </p>
       <div
         style={{ display: "flex", flexWrap: "wrap", gap: 12, margin: "20px 0" }}
@@ -221,12 +143,6 @@ export default function RestaurantsPage() {
           onClick={() => setTab("orders")}
         >
           Commandes opérateur
-        </button>
-        <button
-          className={tab === "catalog" ? "button-primary" : "button-quiet"}
-          onClick={() => setTab("catalog")}
-        >
-          Restaurants et menus
         </button>
         <button
           className={tab === "balances" ? "button-primary" : "button-quiet"}
@@ -252,207 +168,10 @@ export default function RestaurantsPage() {
           busy={busy}
           mutate={mutate}
         />
-      ) : tab === "catalog" ? (
-        <>
-          <section style={panel}>
-            <h2>Ajouter un restaurant</h2>
-            <form onSubmit={createRestaurant} style={grid}>
-              <label>
-                Nom
-                <input name="name" required maxLength={160} />
-              </label>
-              <label>
-                Ville
-                <select name="city">
-                  {cities.map(([key, label]) => (
-                    <option key={key} value={key}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Adresse
-                <input name="address" required maxLength={200} />
-              </label>
-              <label>
-                Latitude
-                <input
-                  name="latitude"
-                  required
-                  type="number"
-                  step="any"
-                  min={-90}
-                  max={90}
-                />
-              </label>
-              <label>
-                Longitude
-                <input
-                  name="longitude"
-                  required
-                  type="number"
-                  step="any"
-                  min={-180}
-                  max={180}
-                />
-              </label>
-              <label>
-                Téléphone
-                <input name="phone" maxLength={30} />
-              </label>
-              <label>
-                Photo réelle (JPG/PNG/WebP, 5 Mo)
-                <input
-                  name="photo"
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                />
-              </label>
-              <label>
-                <input name="is_active" type="checkbox" /> Publié dans
-                l’application
-              </label>
-              <label>
-                <input name="is_open" type="checkbox" /> Accepte les commandes
-              </label>
-              <label>
-                <input name="periodic_payment" type="checkbox" /> Accord de
-                paiement périodique
-              </label>
-              <label>
-                Modalités du contrat
-                <input name="settlement_terms" maxLength={250} />
-              </label>
-              <button disabled={busy} className="button-primary">
-                Créer le restaurant
-              </button>
-            </form>
-            <p>
-              Ne publiez que les restaurants partenaires et les photos dont vous
-              avez l’autorisation. Aucune photo ne simule un plat réel.
-            </p>
-          </section>
-          <section style={panel}>
-            <h2>Catalogue</h2>
-            {restaurants.map((restaurant) => (
-              <div
-                key={restaurant.id}
-                style={{ padding: 14, borderBottom: "1px solid #ddd" }}
-              >
-                <strong>{restaurant.name}</strong> · {restaurant.city} ·{" "}
-                {restaurant.address}
-                <p>
-                  {restaurant.periodic_payment
-                    ? restaurant.settlement_terms
-                    : "Règlement restaurant avant livraison"}
-                </p>
-                <button onClick={() => setSelected(restaurant.id)}>
-                  Gérer le menu
-                </button>{" "}
-                <button
-                  disabled={busy}
-                  onClick={() =>
-                    void mutate(() =>
-                      api.patch(
-                        `/delivery/admin/restaurants/${restaurant.id}/`,
-                        { is_active: !restaurant.is_active }
-                      )
-                    )
-                  }
-                >
-                  {restaurant.is_active ? "Masquer" : "Publier"}
-                </button>{" "}
-                <button
-                  disabled={busy}
-                  onClick={() =>
-                    void mutate(() =>
-                      api.patch(
-                        `/delivery/admin/restaurants/${restaurant.id}/`,
-                        { is_open: !restaurant.is_open }
-                      )
-                    )
-                  }
-                >
-                  {restaurant.is_open
-                    ? "Fermer les commandes"
-                    : "Ouvrir les commandes"}
-                </button>
-                <RestaurantEditor
-                  restaurant={restaurant}
-                  busy={busy}
-                  save={(body) =>
-                    void mutate(() =>
-                      api.patch(
-                        `/delivery/admin/restaurants/${restaurant.id}/`,
-                        body
-                      )
-                    )
-                  }
-                />
-              </div>
-            ))}
-          </section>
-          {selected && (
-            <section style={panel}>
-              <h2>
-                Menu · {restaurants.find((row) => row.id === selected)?.name}
-              </h2>
-              <form onSubmit={createDish} style={grid}>
-                <label>
-                  Plat
-                  <input name="name" required maxLength={160} />
-                </label>
-                <label>
-                  Catégorie
-                  <input name="category" maxLength={80} />
-                </label>
-                <label>
-                  Prix FCFA
-                  <input
-                    name="price"
-                    type="number"
-                    min={1}
-                    max={1000000}
-                    step={1}
-                    required
-                  />
-                </label>
-                <label>
-                  Description
-                  <textarea name="description" maxLength={1500} />
-                </label>
-                <label>
-                  Photo réelle
-                  <input
-                    name="photo"
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                  />
-                </label>
-                <button disabled={busy} className="button-primary">
-                  Ajouter le plat
-                </button>
-              </form>
-              {menu.map((dish) => (
-                <DishEditor
-                  key={dish.id}
-                  dish={dish}
-                  busy={busy}
-                  save={(body) =>
-                    void mutate(() =>
-                      api.patch(`/delivery/admin/menu/${dish.id}/`, body)
-                    )
-                  }
-                />
-              ))}
-            </section>
-          )}
-        </>
       ) : (
         <>
           <section style={panel}>
-            <h2>Commandes à traiter</h2>
+            <h2>Commandes historiques</h2>
             <p>
               Le livreur transporte les repas et collecte le total à la remise.
               Il n’avance pas leur prix. La commission de 22 % porte uniquement
@@ -968,211 +687,6 @@ function Balances({
         </button>
       </section>
     </>
-  );
-}
-function RestaurantEditor({
-  restaurant,
-  busy,
-  save,
-}: {
-  restaurant: Restaurant;
-  busy: boolean;
-  save: (body: FormData) => void;
-}) {
-  return (
-    <details style={{ marginTop: 16 }}>
-      <summary>Modifier les coordonnées, la photo et le contrat</summary>
-      <form
-        style={{ ...grid, marginTop: 16 }}
-        onSubmit={(event) => {
-          event.preventDefault();
-          const body = new FormData(event.currentTarget);
-          const photo = body.get("photo");
-          if (photo instanceof File && !photo.size) body.delete("photo");
-          body.set(
-            "periodic_payment",
-            String(body.get("periodic_payment") === "on")
-          );
-          save(body);
-        }}
-      >
-        {restaurant.photo && (
-          <Image
-            unoptimized
-            src={restaurant.photo}
-            alt={restaurant.name}
-            width={160}
-            height={100}
-            style={{ objectFit: "cover", borderRadius: 12 }}
-          />
-        )}
-        <label>
-          Nom
-          <input
-            name="name"
-            required
-            maxLength={160}
-            defaultValue={restaurant.name}
-          />
-        </label>
-        <label>
-          Ville
-          <select name="city" defaultValue={restaurant.city}>
-            {cities.map(([key, label]) => (
-              <option key={key} value={key}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Adresse
-          <input
-            name="address"
-            required
-            maxLength={200}
-            defaultValue={restaurant.address}
-          />
-        </label>
-        <label>
-          Téléphone
-          <input name="phone" maxLength={30} defaultValue={restaurant.phone} />
-        </label>
-        <label>
-          Latitude
-          <input
-            name="latitude"
-            type="number"
-            step="any"
-            min={-90}
-            max={90}
-            required
-            defaultValue={restaurant.latitude}
-          />
-        </label>
-        <label>
-          Longitude
-          <input
-            name="longitude"
-            type="number"
-            step="any"
-            min={-180}
-            max={180}
-            required
-            defaultValue={restaurant.longitude}
-          />
-        </label>
-        <label>
-          Remplacer la photo
-          <input
-            name="photo"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-          />
-        </label>
-        <label>
-          <input
-            name="periodic_payment"
-            type="checkbox"
-            defaultChecked={restaurant.periodic_payment}
-          />{" "}
-          Accord de paiement périodique
-        </label>
-        <label>
-          Modalités du contrat
-          <input
-            name="settlement_terms"
-            maxLength={250}
-            defaultValue={restaurant.settlement_terms}
-          />
-        </label>
-        <button disabled={busy}>Enregistrer les modifications</button>
-      </form>
-    </details>
-  );
-}
-function DishEditor({
-  dish,
-  busy,
-  save,
-}: {
-  dish: Dish;
-  busy: boolean;
-  save: (body: FormData) => void;
-}) {
-  return (
-    <form
-      style={{
-        ...grid,
-        marginTop: 24,
-        paddingTop: 20,
-        borderTop: "1px solid #ddd",
-      }}
-      onSubmit={(e) => {
-        e.preventDefault();
-        const body = new FormData(e.currentTarget);
-        const photo = body.get("photo");
-        if (photo instanceof File && !photo.size) body.delete("photo");
-        body.set("is_available", String(body.get("is_available") === "on"));
-        save(body);
-      }}
-    >
-      {dish.photo && (
-        <Image
-          unoptimized
-          src={dish.photo}
-          alt={dish.name}
-          width={120}
-          height={90}
-          style={{ objectFit: "cover", borderRadius: 12 }}
-        />
-      )}
-      <label>
-        Plat
-        <input name="name" required defaultValue={dish.name} />
-      </label>
-      <label>
-        Prix FCFA
-        <input
-          name="price"
-          type="number"
-          step={1}
-          min={1}
-          max={1000000}
-          required
-          defaultValue={dish.price}
-        />
-      </label>
-      <label>
-        Catégorie
-        <input name="category" maxLength={80} defaultValue={dish.category} />
-      </label>
-      <label>
-        Description
-        <textarea
-          name="description"
-          maxLength={1500}
-          defaultValue={dish.description}
-        />
-      </label>
-      <label>
-        <input
-          type="checkbox"
-          name="is_available"
-          defaultChecked={dish.is_available}
-        />{" "}
-        Disponible
-      </label>
-      <label>
-        Remplacer la photo
-        <input
-          name="photo"
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-        />
-      </label>
-      <button disabled={busy}>Enregistrer ce plat</button>
-    </form>
   );
 }
 const panel = {

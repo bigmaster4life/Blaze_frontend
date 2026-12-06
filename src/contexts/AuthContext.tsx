@@ -30,6 +30,11 @@ export interface User {
   is_staff?: boolean;
   is_superuser?: boolean;
 }
+export function accountHome(user: User) {
+  const operations = user.is_staff || user.is_superuser ||
+    ['manager_staff', 'employee_staff', 'loueur'].includes(user.user_type || '');
+  return operations ? '/dashboard' : '/business';
+}
 interface AuthContextType {
   user: User | null;
   isLoading: boolean;

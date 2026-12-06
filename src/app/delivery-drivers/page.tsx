@@ -13,7 +13,7 @@ type City =
   | 'angondje'
   | 'port_gentil'
   | 'franceville';
-type VehicleType = 'moto' | 'car' | 'van';
+type VehicleType = 'moto' | 'car' | 'van' | 'boat';
 
 type ApiErrorDetail = {
   detail?: string;
@@ -301,6 +301,7 @@ export default function DeliveryDriversPage() {
     moto: 'Moto',
     car: 'Voiture',
     van: 'Van',
+    boat: 'Bateau',
   };
 
   return (
@@ -365,6 +366,7 @@ export default function DeliveryDriversPage() {
             <option value="moto">Moto</option>
             <option value="car">Voiture</option>
             <option value="van">Van</option>
+            <option value="boat">Bateau</option>
           </select>
         </div>
 

@@ -13,6 +13,11 @@ export type DeliveryOperatorRequest = {
   vehicle_type: string;
   status: string;
   created_at?: string;
+  quote_amount?: number | null;
+  quote_version?: number;
+  quote_status?: "" | "sent" | "accepted" | "refused";
+  quote_sent_at?: string | null;
+  quote_answered_at?: string | null;
 };
 export async function loadOperatorQueue(page = 1) {
   const { data } = await api.get("/delivery/operator/queue/", {

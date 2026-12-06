@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { useAuth } from '@/contexts/AuthContext';
+import { accountHome, useAuth } from '@/contexts/AuthContext';
 import { useRouter } from 'next/navigation';
 export default function LoginPage() {
   const { login, user, isLoading } = useAuth();
@@ -10,7 +10,7 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   useEffect(() => {
-    if (user && !isLoading) router.replace('/dashboard');
+    if (user && !isLoading) router.replace(accountHome(user));
   }, [user, isLoading, router]);
   async function submit(event: React.FormEvent) {
     event.preventDefault();

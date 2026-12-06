@@ -9,7 +9,7 @@ import api from '@/utils/api';
 import { useAuth } from '@/contexts/AuthContext';
 
 type City = 'libreville' | 'owendo' | 'angondje' | 'port_gentil' | 'franceville';
-type VehicleType = 'moto' | 'car' | 'van';
+type VehicleType = 'moto' | 'car' | 'van' | 'boat';
 
 type ApiErrorDetail = {
   detail?: string;
@@ -96,6 +96,7 @@ export default function DeliveryDriverDetailPage() {
     moto: 'Moto',
     car: 'Voiture',
     van: 'Van',
+    boat: 'Bateau',
   };
 
   const fetchDriver = async () => {

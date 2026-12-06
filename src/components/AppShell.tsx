@@ -6,8 +6,9 @@ import { useAuth } from '@/contexts/AuthContext';
 
 const sections = [
   ['/dashboard', 'Vue d’ensemble', 'VE'],
+  ['/business', 'Be Business', 'BB'],
   ['/operator', 'Opérations', 'OP'],
-  ['/restaurants', 'Restaurants & repas', 'RE'],
+  ['/restaurants', 'Historique repas', 'RE'],
   ['/supervision', 'Supervision', 'SU'],
   ['/cancellation-alerts', 'Annulations à examiner', 'AL'],
   ['/drivers', 'Chauffeurs VTC', 'VT'],
@@ -32,8 +33,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       user.is_superuser ||
       ['manager_staff', 'employee_staff'].includes(user.user_type || ''));
   const owner = user?.user_type === 'loueur';
+  const business = pathname === '/business';
   const permitted =
-    staff ||
+    business || staff ||
     (owner &&
       ownerPaths.some(
         (path) => pathname === path || pathname.startsWith(`${path}/`)
@@ -86,7 +88,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     );
   const navigation = sections.filter(
     ([path]) =>
-      (staff || ownerPaths.includes(path)) &&
+      (staff || path === '/business' || (owner && ownerPaths.includes(path))) &&
       (!['/supervision', '/cancellation-alerts', '/restaurants'].includes(path) ||
         user.is_superuser ||
         (user.is_staff && user.user_type === 'manager_staff'))
@@ -99,7 +101,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     <div className="admin-shell">
       <aside className={`admin-sidebar ${menuOpen ? 'is-open' : ''}`}>
         <Link
-          href="/dashboard"
+          href={staff || owner ? "/dashboard" : "/business"}
           className="brand"
           onClick={() => setMenuOpen(false)}
         >

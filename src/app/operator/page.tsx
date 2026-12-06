@@ -3,6 +3,7 @@ import { usePollingTask } from "@/hooks/usePollingTask";
 
 import { useEffect, useMemo, useState } from "react";
 import { apiErrorMessage } from "@/utils/api";
+import ManualQuoteActions from "./ManualQuoteActions";
 import {
   DeliveryOperatorRequest,
   loadOperatorQueue,
@@ -323,7 +324,7 @@ function DeliveryTab({
                       {request.dropoff_zone || "—"}
                     </td>
 
-                    <td className="px-4 py-3">{request.vehicle_type}</td>
+                    <td className="px-4 py-3">{request.vehicle_type === "boat" ? "Bateau" : request.vehicle_type === "van" ? "Van" : request.vehicle_type}</td>
 
                     <td className="px-4 py-3">
                       {request.contact_name}
@@ -390,19 +391,19 @@ function DeliveryTab({
               {selectedRequest.type}
             </div>
             <div>
-              <span className="font-semibold">Zone récupération :</span>{" "}
+              <span className="font-semibold">Zone de départ :</span>{" "}
               {selectedRequest.pickup_zone || "—"}
             </div>
             <div>
-              <span className="font-semibold">Zone livraison :</span>{" "}
+              <span className="font-semibold">Zone d’arrivée :</span>{" "}
               {selectedRequest.dropoff_zone || "—"}
             </div>
             <div>
-              <span className="font-semibold">Adresse départ :</span>{" "}
+              <span className="font-semibold">{selectedRequest.vehicle_type === "boat" ? "Point d’embarquement" : "Adresse de départ"} :</span>{" "}
               {selectedRequest.pickup_label}
             </div>
             <div>
-              <span className="font-semibold">Adresse arrivée :</span>{" "}
+              <span className="font-semibold">{selectedRequest.vehicle_type === "boat" ? "Point de débarquement" : "Adresse d’arrivée"} :</span>{" "}
               {selectedRequest.dropoff_label}
             </div>
             <div>
@@ -415,29 +416,20 @@ function DeliveryTab({
             </div>
             <div>
               <span className="font-semibold">Véhicule :</span>{" "}
-              {selectedRequest.vehicle_type}
+              {selectedRequest.vehicle_type === "boat" ? "Bateau" : selectedRequest.vehicle_type === "van" ? "Van" : selectedRequest.vehicle_type}
             </div>
             <div>
               <span className="font-semibold">Statut :</span>{" "}
               {selectedRequest.status}
             </div>
 
-            <div className="pt-4 flex flex-wrap gap-2">
-              <button
-                disabled
-                title="Action pas encore connectée"
-                className="bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-semibold"
-              >
-                Prendre en charge · à venir
-              </button>
-              <button
-                disabled
-                title="Action pas encore connectée"
-                className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-semibold"
-              >
-                Assigner un livreur · à venir
-              </button>
-            </div>
+            {["van", "boat"].includes(selectedRequest.vehicle_type) && (
+              <ManualQuoteActions
+                key={selectedRequest.id}
+                delivery={selectedRequest}
+                onRefresh={onRefresh}
+              />
+            )}
           </div>
         )}
       </div>
