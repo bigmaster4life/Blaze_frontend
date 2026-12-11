@@ -183,7 +183,7 @@ export default function DriversPage() {
     setBlockLoadingMap((m) => ({ ...m, [driver.id]: true }));
 
     try {
-      await api.post(`/drivers/${driver.id}/block/`, {
+      await api.patch(`/drivers/${driver.id}/block/`, {
         is_blocked: !currentlyBlocked,
         block_reason: currentlyBlocked ? '' : reason,
       });

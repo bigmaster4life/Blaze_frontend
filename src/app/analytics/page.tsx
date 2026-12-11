@@ -62,6 +62,8 @@ type Summary = {
   gmv: number;
   drivers_earnings: number;
   platform_commission: number;
+  platform_commission_recorded?: number;
+  platform_commission_legacy_estimate?: number;
 };
 type LiveRow = {
   id: number;
@@ -491,8 +493,12 @@ export default function AnalyticsPage() {
           value={summary ? currencyXAF(summary.drivers_earnings) : '—'}
         />
         <Kpi
-          title="Commission plateforme"
-          value={summary ? currencyXAF(summary.platform_commission) : '—'}
+          title="Commission Ride enregistrée"
+          value={summary?.platform_commission_recorded === undefined ? '—' : currencyXAF(summary.platform_commission_recorded)}
+        />
+        <Kpi
+          title="Commission estimée sur l’historique"
+          value={summary?.platform_commission_legacy_estimate === undefined ? '—' : currencyXAF(summary.platform_commission_legacy_estimate)}
         />
       </div>
 
@@ -539,7 +545,7 @@ export default function AnalyticsPage() {
               <YAxis />
               <Tooltip formatter={(v) => currencyXAF(Number(v))} />
               <Bar dataKey="gmv" />
-              <Bar dataKey="commission" />
+              <Bar dataKey="commission" name="Commission Ride, historique inclus" />
             </BarChart>
           </ResponsiveContainer>
         </Card>

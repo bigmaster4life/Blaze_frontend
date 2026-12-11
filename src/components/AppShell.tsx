@@ -17,6 +17,7 @@ const sections = [
   ['/add-vehicle', 'Véhicules', 'VH'],
   ['/users', 'Utilisateurs', 'UT'],
   ['/analytics', 'Analyses', 'AN'],
+  ['/commissions', 'Reversements', 'RV'],
   ['/ikassa', 'IKASSA', 'IK'],
   ['/settings', 'Paramètres', 'PA'],
 ];
@@ -89,7 +90,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const navigation = sections.filter(
     ([path]) =>
       (staff || path === '/business' || (owner && ownerPaths.includes(path))) &&
-      (!['/supervision', '/cancellation-alerts', '/restaurants'].includes(path) ||
+      (!['/supervision', '/cancellation-alerts', '/restaurants', '/commissions'].includes(path) ||
         user.is_superuser ||
         (user.is_staff && user.user_type === 'manager_staff'))
   );

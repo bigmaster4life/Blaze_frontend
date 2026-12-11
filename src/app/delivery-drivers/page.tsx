@@ -189,6 +189,9 @@ export default function DeliveryDriversPage() {
     const currentlyBlocked = !!driver.is_blocked;
     let reason = driver.block_reason || '';
 
+    const reactivate = currentlyBlocked && !driver.is_active && !!driver.is_verified &&
+      window.confirm('Réactiver aussi ce profil livreur inactif ?');
+
     if (!currentlyBlocked) {
       const input = window.prompt('Motif du blocage (obligatoire) :', reason);
       if (!input || !input.trim()) return;
@@ -203,6 +206,7 @@ export default function DeliveryDriversPage() {
         `/delivery/admin/drivers/${driver.id}/toggle_block/`,
         {
           is_blocked: !currentlyBlocked,
+          reactivate,
           block_reason: currentlyBlocked ? '' : reason,
         }
       );
@@ -214,7 +218,7 @@ export default function DeliveryDriversPage() {
                 ...d,
                 is_blocked: !currentlyBlocked,
                 block_reason: currentlyBlocked ? '' : reason,
-                is_active: currentlyBlocked ? d.is_active : false,
+                is_active: reactivate || d.is_active,
               }
             : d
         )
